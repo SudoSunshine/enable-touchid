@@ -1,28 +1,38 @@
 #!/bin/bash
-
+#
+# Enable-TouchID-sudo.sh
+#
+# Author:   Ellie Romero (https://github.com/SudoSunshine)
+# Version:  1.0
+# Updated:  2026-12-21
+#
+# Enables Touch ID for sudo in Terminal. Creates /etc/pam.d/sudo_local from
+# Apple's template and turns on the pam_tid.so line. sudo_local survives macOS
+# updates.
+#
+# Run:      sudo ./Enable-TouchID-sudo.sh
+# Requires: macOS with Touch ID, run as root
+#
+# Parameters: none
+#
+# Exit codes:
+#   0  Touch ID enabled, or already enabled
+#   1  Template missing, or the change did not take effect
 ################################################################################
-# Script Name:  Enable Touch ID for sudo in Terminal
-# Description:  Enables Touch ID authentication for sudo commands by creating
-#               and configuring /etc/pam.d/sudo_local from Apple's template.
-#               This configuration survives macOS updates.
-# Author:       Sunshine (SudoSunshine)
-# GitHub:       https://github.com/SudoSunshine
-# Created:      2026-02-09
-# Version:      1.0
-################################################################################
 
-###
-### VARIABLES
-###
+# ============================================================================
+# 1. Settings
+# ============================================================================
 
 PAM_DIR="/etc/pam.d"
 TEMPLATE_FILE="${PAM_DIR}/sudo_local.template"
 TARGET_FILE="${PAM_DIR}/sudo_local"
 
-###
-### FUNCTION 1: Check if template exists
-###
+# ============================================================================
+# 2. Helpers
+# ============================================================================
 
+# 2.1 check_template: exit 1 if Apple's sudo_local template is missing.
 check_template() {
     if [[ ! -f "$TEMPLATE_FILE" ]]; then
         echo "Error: Template file not found at $TEMPLATE_FILE"
@@ -30,10 +40,7 @@ check_template() {
     fi
 }
 
-###
-### FUNCTION 2: Create sudo_local file from template
-###
-
+# 2.2 create_sudo_local: copy the template to sudo_local if it does not exist yet.
 create_sudo_local() {
     if [[ ! -f "$TARGET_FILE" ]]; then
         echo "Creating $TARGET_FILE from template..."
@@ -43,10 +50,7 @@ create_sudo_local() {
     fi
 }
 
-###
-### FUNCTION 3: Check if Touch ID is already enabled
-###
-
+# 2.3 check_if_enabled: exit 0 if the pam_tid.so line is already active.
 check_if_enabled() {
     if grep -q "^auth[[:space:]]*sufficient[[:space:]]*pam_tid.so" "$TARGET_FILE"; then
         echo "Touch ID already enabled in sudo_local"
@@ -54,19 +58,13 @@ check_if_enabled() {
     fi
 }
 
-###
-### FUNCTION 4: Enable Touch ID by uncommenting the auth line
-###
-
+# 2.4 enable_touch_id: uncomment the pam_tid.so line in sudo_local.
 enable_touch_id() {
     echo "Enabling Touch ID for sudo..."
     sed -i '' 's/^#[[:space:]]*\(auth[[:space:]]*sufficient[[:space:]]*pam_tid\.so\)/\1/' "$TARGET_FILE"
 }
 
-###
-### FUNCTION 5: Verify the configuration was successful
-###
-
+# 2.5 verify_configuration: exit 0 if the pam_tid.so line is active, otherwise exit 1.
 verify_configuration() {
     if grep -q "^auth[[:space:]]*sufficient[[:space:]]*pam_tid.so" "$TARGET_FILE"; then
         echo "Successfully enabled Touch ID for sudo"
@@ -77,9 +75,9 @@ verify_configuration() {
     fi
 }
 
-###
-### MAIN EXECUTION
-###
+# ============================================================================
+# 3. Main
+# ============================================================================
 
 echo "=========================================="
 echo "Touch ID for sudo - Configuration Script"
